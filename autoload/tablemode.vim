@@ -156,28 +156,33 @@ function! s:SetActive(bool) "{{{2
 endfunction
 
 function! s:ConvertDelimiterToSeparator(line, ...) "{{{2
-  let old_gdefault = &gdefault
-  set nogdefault
-
   let delim = g:table_mode_delimiter
   if a:0 | let delim = a:1 | endif
-  if delim ==# ','
-    silent! execute a:line . 's/' . "[\'\"][^\'\"]*\\zs,\\ze[^\'\"]*[\'\"]/__COMMA__/g"
-  endif
 
   let [cstart, cend] = [tablemode#table#GetCommentStart(), tablemode#table#GetCommentEnd()]
   let [match_char_start, match_char_end] = ['.', '.']
   if tablemode#utils#strlen(cend) > 0 | let match_char_end = '[^' . cend . ']' | endif
   if tablemode#utils#strlen(cstart) > 0 | let match_char_start = '[^' . cstart . ']' | endif
-
-  silent! execute a:line . 's/' . tablemode#table#StartExpr() . '\zs\ze' . match_char_start .
-        \ '\|' . delim .  '\|' . match_char_end . '\zs\ze' . tablemode#table#EndExpr() . '/' .
-        \ g:table_mode_separator . '/g'
+  let row_start = tablemode#table#StartExpr()
+  let row_end = tablemode#table#EndExpr()
+  let start_separator = row_start . '\zs\ze' . match_char_start
+  let end_separator = match_char_end . '\zs\ze' . row_end
 
   if delim ==# ','
-    silent! execute a:line . 's/' . "[\'\"][^\'\"]*\\zs__COMMA__\\ze[^\'\"]*[\'\"]/,/g"
+    " Only quotes enclosing a whole field protect its commas.
+    let quote = '\%("\%([^"]\|""\)*"\|''\%([^'']\|''''\)*''\)'
+    let quoted_field = '\%(' . row_start . '\|,\@<=\)\s*' . quote . '\ze\%(\s*,\|' . row_end . '\)'
+    let text = substitute(getline(a:line), quoted_field . '\|,',
+          \ '\=submatch(0) ==# "," ? g:table_mode_separator : submatch(0)', 'g')
+    call setline(a:line, substitute(text, start_separator . '\|' . end_separator,
+          \ '\=g:table_mode_separator', 'g'))
+    return
   endif
 
+  let old_gdefault = &gdefault
+  set nogdefault
+  silent! execute a:line . 's/' . start_separator . '\|' . delim . '\|' . end_separator . '/' .
+        \ g:table_mode_separator . '/g'
   let &gdefault=old_gdefault
 endfunction
 
