@@ -26,12 +26,16 @@ function! s:TestTableizeQuotes()
         \ ["'one,two', 'three,four'", ["'one,two'", "'three,four'"]],
         \ ['"__COMMA__", two', ['"__COMMA__"', 'two']],
         \ ]
-  for [input, cells] in rows
-    call setline(3, input)
-    :3Tableize
-    let actual = map(split(getline(3), '|'), 'trim(v:val)')
-    call testify#assert#equals(string(actual), string(cells))
-  endfor
+  try
+    for [input, cells] in rows
+      call setline(3, input)
+      :3Tableize
+      let actual = map(split(getline(3), '|'), 'trim(v:val)')
+      call testify#assert#equals(string(actual), string(cells))
+    endfor
+  finally
+    call utils#TestUndo(s:test_file)
+  endtry
 endfunction
 call testify#it('Tableize protects commas only within quoted fields', function('s:TestTableizeQuotes'))
 
