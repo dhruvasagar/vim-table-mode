@@ -1,0 +1,6 @@
+| Name | City | Age |
+|------+------+-----|
+| Ann  | Rome | 31  |
+| Bob  | Oslo | 4   |
+| Cid  | Bern | 27  |
+| Dan  | Lima | 19  |
