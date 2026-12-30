@@ -405,20 +405,24 @@ function! tablemode#spreadsheet#AverageNE(range, ...) abort "{{{2
 endfunction
 
 function! tablemode#spreadsheet#Sort(bang, ...) range "{{{2
-  if exists('*getcurpos')
-    let col = getcurpos()[4] " curswant
-  else
-    let col = col('.')
-  endif
   let opts = a:0 ? a:1 : ''
   let bang = a:bang ? '!' : ''
-  if a:firstline == a:lastline
-    let [firstRow, lastRow] = [tablemode#spreadsheet#GetFirstRow('.'), tablemode#spreadsheet#GetLastRow('.')]
-  else
-    let [firstRow, lastRow] = [a:firstline, a:lastline]
+  " :TableSort passes its range as arguments, because :{range}call would move
+  " the cursor to the first column
+  let [firstRow, lastRow] = a:0 > 2 ? a:000[1:2] : [a:firstline, a:lastline]
+  if firstRow == lastRow
+    let [firstRow, lastRow] = [tablemode#spreadsheet#GetFirstRow(firstRow), tablemode#spreadsheet#GetLastRow(firstRow)]
+  endif
+  if !tablemode#table#IsRow('.')
+    " Use the cell at the same screen column in the first row of the range
+    let col = virtcol('.')
+    call cursor(firstRow, 1)
+    execute 'normal! ' . col . '|'
   endif
   call tablemode#spreadsheet#MoveToStartOfCell()
-  exec ':undojoin | '.firstRow.','.lastRow . 'sort'.bang opts '/.*\%'.col.'v/'
+  " Matches everything before the cell, :sort compares what comes after it
+  let before_cell = '\m^\%(\%(.\{-}' . g:table_mode_escaped_separator_regex . '\m\)\@>\)\{' . tablemode#spreadsheet#ColumnNr('.') . '}'
+  exec ':undojoin | '.firstRow.','.lastRow . 'sort'.bang opts '/'.escape(before_cell, '/').'/'
 endfunction
 
 function! tablemode#spreadsheet#EchoCell()
