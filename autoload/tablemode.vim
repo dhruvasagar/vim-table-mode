@@ -14,11 +14,14 @@ function! s:Map(map, to, mode) "{{{2
 endfunction
 
 function! s:UnMap(map, mode) "{{{2
-  if !empty(maparg(a:map, a:mode))
-    for mode in split(a:mode, '.\zs')
+  " Only remove the buffer local mappings that s:Map created. A mapping of the
+  " same lhs that the user defined globally is theirs, and :unmap <buffer>
+  " would fail with E31 for it.
+  for l:mode in split(a:mode, '.\zs')
+    if get(maparg(a:map, l:mode, 0, 1), 'buffer', 0)
       execute l:mode . 'unmap <buffer>' a:map
-    endfor
-  endif
+    endif
+  endfor
 endfunction
 
 function! s:ToggleMapping() "{{{2
