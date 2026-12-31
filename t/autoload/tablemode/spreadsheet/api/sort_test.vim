@@ -50,3 +50,28 @@ function! s:TestSortUnalignedTable()
   call utils#TestUndo(s:test_file)
 endfunction
 call testify#it('Sort should find the column in a table that is not aligned', function('s:TestSortUnalignedTable'))
+
+function! s:TestSortFromTheHeader()
+  let header = getline(2, 3)
+  call cursor(2, 12)
+  TableSort
+  call testify#assert#equals(getline(2, 3), header)
+  call testify#assert#equals(tablemode#spreadsheet#cell#GetColumn(2, 4), ['Bern', 'Lima', 'Oslo', 'Rome'])
+
+  call cursor(2, 18)
+  call tablemode#spreadsheet#Sort(1, 'n')
+  call testify#assert#equals(getline(2, 3), header)
+  call testify#assert#equals(tablemode#spreadsheet#cell#GetColumn(3, 4), ['31', '27', '19', '4'])
+  call utils#TestUndo(s:test_file)
+endfunction
+call testify#it('Sort should keep the header in place when the cursor is on it', function('s:TestSortFromTheHeader'))
+
+function! s:TestSortHeaderWithoutRows()
+  4,7delete _
+  let lines = getline(1, '$')
+  call cursor(2, 12)
+  TableSort
+  call testify#assert#equals(getline(1, '$'), lines)
+  call utils#TestUndo(s:test_file)
+endfunction
+call testify#it('Sort should not change a table that has only a header', function('s:TestSortHeaderWithoutRows'))

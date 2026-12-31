@@ -411,7 +411,9 @@ function! tablemode#spreadsheet#Sort(bang, ...) range "{{{2
   " the cursor to the first column
   let [firstRow, lastRow] = a:0 > 2 ? a:000[1:2] : [a:firstline, a:lastline]
   if firstRow == lastRow
-    let [firstRow, lastRow] = [tablemode#spreadsheet#GetFirstRow(firstRow), tablemode#spreadsheet#GetLastRow(firstRow)]
+    " From the header, sort the rows below its border
+    let row = tablemode#table#IsHeader(firstRow) ? firstRow + 2 : firstRow
+    let [firstRow, lastRow] = [tablemode#spreadsheet#GetFirstRow(row), tablemode#spreadsheet#GetLastRow(row)]
   endif
   if !tablemode#table#IsRow('.')
     " Use the cell at the same screen column in the first row of the range
